@@ -184,10 +184,32 @@ async fn DockerClient::exec_create(
 }
 
 ///|
+/// Docker's non-upgraded HTTP 200 response uses raw-stream even for
+/// Tty=false. Only accept complete stdout/stderr frames in that case.
+fn is_framed_exec_output(data : Bytes) -> Bool {
+  let mut pos = 0
+  while pos < data.length() {
+    guard data.length() - pos >= 8 else { return false }
+    let channel = data[pos].to_int()
+    guard channel == 1 || channel == 2 else { return false }
+    for offset in 1..<4 {
+      guard data[pos + offset].to_int() == 0 else { return false }
+    }
+    let mut size = 0L
+    for offset in 4..<8 {
+      size = (size << 8) | data[pos + offset].to_int().to_int64()
+    }
+    pos += 8
+    guard size <= (data.length() - pos).to_int64() else { return false }
+    pos += size.to_int()
+  }
+  true
+}
+
+///|
 /// `POST /exec/{id}/start` with `{"Detach":false,"Tty":false}` — the
 /// body is the multiplexed stream accumulated to the shared 64 MiB
-/// limit. A `application/vnd.docker.raw-stream` Content-Type means a
-/// TTY stream that must not be frame-decoded — explicit error.
+/// limit. Reject raw TTY bytes before demultiplexing.
 async fn DockerClient::exec_start(
   self : DockerClient,
   exec_id : String,
@@ -205,7 +227,8 @@ async fn DockerClient::exec_start(
   )
   for (name, value) in resp.headers {
     if ascii_lower(name) == "content-type" &&
-      value.contains("application/vnd.docker.raw-stream") {
+      value.contains("application/vnd.docker.raw-stream") &&
+      !is_framed_exec_output(resp.body) {
       raise EngineError::MalformedResponse(
         op="exec",
         detail="exec output is a raw TTY stream, not multiplexed",
