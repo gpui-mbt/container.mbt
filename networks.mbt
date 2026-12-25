@@ -3,9 +3,9 @@
 /// `NetworkSettings.Networks`: network name → raw `IPAddress` value
 /// (an empty string means attached but unassigned, e.g. host or
 /// none networking).
-pub struct ContainerNetworks {
-  priv addrs : Map[String, String]
-  priv gateways : Map[String, String]
+struct ContainerNetworks {
+  addrs : Map[String, String]
+  gateways : Map[String, String]
 }
 
 ///|

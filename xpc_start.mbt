@@ -24,11 +24,11 @@ async fn xpc_copy_to(id : String, image : GenericImage) -> Unit raise {
 
 ///|
 pub async fn GenericImage::start_with_xpc(self : GenericImage) -> Container {
+  preflight(DirectXpc, self)
   guard is_apple() else {
     fail("Apple Container XPC is only available on macOS")
   }
   let deadline = Deadline::after(self.startup_timeout_ms)
-  preflight(DirectXpc, self)
   validate_image_request(self)
   ensure_bind_sources_exist(self)
   ignore(ensure_owner_lock())
@@ -74,14 +74,16 @@ pub async fn GenericImage::start_with_xpc(self : GenericImage) -> Container {
   let id = attempt.name()
   let mut created = false
   let mut registered = false
-  errdefer {
+  errdefer @async.protect_from_cancel(() => {
     if registered {
       unregister_xpc(id)
     }
     if created {
-      try remove_container(id, true) catch { _ => () }
+      remove_container(id, true) catch {
+        _ => ()
+      }
     }
-  }
+  })
   create_container(config, kernel)
   created = true
   bootstrap_container(id)

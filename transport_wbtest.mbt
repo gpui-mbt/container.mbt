@@ -53,7 +53,7 @@ async test "connect classifies a non-socket path as refused" {
 async test "connect classifies permission failures" {
   let dir = @fs.tmpdir(prefix="container-mbt-transport")
   @fs.chmod(dir, 0o000)
-  defer (@fs.chmod(dir, 0o700) catch { _ => () })
+  defer @async.protect_from_cancel(() => @fs.chmod(dir, 0o700) catch { _ => () })
   let err = connect_error("\{dir}/engine.sock")
   guard err is SocketConnectError::PermissionDenied(_) else {
     fail("expected PermissionDenied, got \{err}")

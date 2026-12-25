@@ -33,11 +33,13 @@ async fn main {
     None => image
   }
   let container = image.start(@container.AppleContainer)
-  errdefer (container.rm() catch { _ => () })
+  errdefer @async.protect_from_cancel(() => container.rm() catch { _ => () })
 
   let copied = container.exec(["cat", "/copied"])
   guard copied.exit_code() == 0 && copied.stdout() == "copy-data" else {
-    fail("copy-in failed: exit=\{copied.exit_code()} out=\{copied.stdout()} err=\{copied.stderr()}")
+    fail(
+      "copy-in failed: exit=\{copied.exit_code()} out=\{copied.stdout()} err=\{copied.stderr()}",
+    )
   }
   let vol = container.exec(["sh", "-c", "echo v > /vol/x && cat /vol/x"])
   guard vol.exit_code() == 0 && vol.stdout().trim() == "v" else {

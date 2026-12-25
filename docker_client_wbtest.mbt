@@ -208,7 +208,7 @@ async test "connect failure detail distinguishes missing vs denied" {
   let dir = @fs.tmpdir(prefix="container-mbt-noperm")
   let sock = "\{dir}/docker.sock"
   ignore(unix_listen(sock))
-  defer (@fs.chmod(dir, 0o700) catch { _ => () })
+  defer @async.protect_from_cancel(() => @fs.chmod(dir, 0o700) catch { _ => () })
   @fs.chmod(dir, 0o000)
   let denied = DockerClient::new(socket_path=sock)
   let denied_msg = try {

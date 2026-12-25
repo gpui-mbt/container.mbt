@@ -7,7 +7,7 @@ async fn main {
     .with_exposed_port(@container.ContainerPort::tcp(80))
   let container = image.start_cli(@container.Docker)
   // Why not strand containers if a later assertion fails or the task is cancelled.
-  errdefer (container.rm() catch { _ => () })
+  errdefer @async.protect_from_cancel(() => container.rm() catch { _ => () })
   // What: mutations after start must not change the reported host mappings.
   ignore(image.with_mapped_port(18081, @container.ContainerPort::tcp(81)))
   let leaked = image.mappings()
@@ -120,12 +120,14 @@ async fn main {
       "failed to create the pre-existing holder container: \{holder.stderr()}",
     )
   }
-  errdefer ignore(
-    @shell.Cmd("docker", ["rm", "--force", holder_name]).output(
-      timeout_ms=15000,
-      max_output_bytes=1048576,
-    ),
-  )
+  errdefer @async.protect_from_cancel(() => {
+    ignore(
+      @shell.Cmd("docker", ["rm", "--force", holder_name]).output(
+        timeout_ms=15000,
+        max_output_bytes=1048576,
+      ),
+    )
+  })
   let colliding = @container.GenericImage::new("alpine", "3.20")
     .with_container_name(holder_name)
     .with_cmd(["tail", "-f", "/dev/null"])

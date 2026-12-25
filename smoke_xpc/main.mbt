@@ -25,16 +25,20 @@ async fn main {
   println("[xpc] starting")
   let container = image.start(@container.AppleContainer)
   println("[xpc] started \{container.id()}")
-  errdefer (container.rm() catch { _ => () })
+  errdefer @async.protect_from_cancel(() => container.rm() catch { _ => () })
 
   // Dynamic published port: hostPort=0 is pre-allocated by the XPC path.
-  let host_port = container.get_host_port_ipv4(@container.ContainerPort::tcp(80))
+  let host_port = container.get_host_port_ipv4(
+    @container.ContainerPort::tcp(80),
+  )
   guard host_port > 0 else { fail("dynamic host port was not resolved") }
   let addr = @socket.Addr::parse("127.0.0.1:\{host_port}")
   let bridge = container.get_bridge_ip_address()
   let gateway = container.get_host_gateway_address()
   guard bridge.contains(".") && gateway.contains(".") else {
-    fail("bridge/gateway resolution failed: bridge=\{bridge} gateway=\{gateway}")
+    fail(
+      "bridge/gateway resolution failed: bridge=\{bridge} gateway=\{gateway}",
+    )
   }
   let tcp = @socket.Tcp::connect(addr)
   tcp.write(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")

@@ -263,11 +263,14 @@ async test "matrix rejection precedes any socket traffic" {
 }
 
 ///|
-/// 0019: start(Docker) with no daemon must surface the direct
+/// 0019: A missing Docker socket must surface the direct
 /// transport's own error — never a silent CLI fallback.
 async test "missing socket propagates the direct-transport error" {
   let image = GenericImage::new("a", "1")
-  try image.start(Docker) catch {
+  // Never contact a host daemon when testing a missing socket.
+  let dir = @fs.tmpdir(prefix="container-mbt-missing")
+  let client = DockerClient::new(socket_path="\{dir}/missing.sock")
+  try image.start_with_client(client) catch {
     EngineError::TransportError(..) | EngineError::DeadlineExceeded(..) => ()
     err => fail("expected a direct transport failure, got \{err}")
   } noraise {
