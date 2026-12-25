@@ -51,10 +51,12 @@ async fn main {
   step("pull+create+start+wait", "id=\{container.id()} name=\{name}", t)
   // Best-effort removal of exactly this run's container; never masks
   // the original error and never touches foreign containers.
-  errdefer (try client.remove_container(container.id(), force=true) catch {
-    _ => ()
-  } noraise {
-    _ => ()
+  errdefer @async.protect_from_cancel(() => {
+    try client.remove_container(container.id(), force=true) catch {
+      _ => ()
+    } noraise {
+      _ => ()
+    }
   })
   // exec: stdout / stderr / exit code agreement.
   let t = @async.now()

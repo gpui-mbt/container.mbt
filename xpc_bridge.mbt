@@ -125,8 +125,8 @@ pub fn pipe_pair() -> (Int32, Int32) raise {
 }
 
 ///|
-pub struct XpcConnection {
-  priv raw : XpcConnectionPtr
+struct XpcConnection {
+  raw : XpcConnectionPtr
 }
 
 ///|
@@ -146,8 +146,8 @@ pub fn XpcConnection::close(self : XpcConnection) -> Unit {
 }
 
 ///|
-pub struct XpcMessage {
-  priv raw : XpcMessagePtr
+struct XpcMessage {
+  raw : XpcMessagePtr
 }
 
 ///|
@@ -176,14 +176,16 @@ pub fn XpcMessage::set(self : XpcMessage, key : String, value : XpcValue) -> Uni
     UInt64(v) => xpc_set_uint64(self.raw, key, v)
     Fd(fd) =>
       if xpc_set_fd(self.raw, key, fd) == 0 {
-        raise XpcError::Malformed(detail="failed to attach a file descriptor to the XPC message")
+        raise XpcError::Malformed(
+          detail="failed to attach a file descriptor to the XPC message",
+        )
       }
   }
 }
 
 ///|
-pub struct XpcReply {
-  priv raw : XpcReplyPtr
+struct XpcReply {
+  raw : XpcReplyPtr
 }
 
 ///|

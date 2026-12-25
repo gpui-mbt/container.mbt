@@ -191,17 +191,17 @@ fn FrameQueue::close(self : FrameQueue) -> Unit {
 /// per-stream `LineSplitter`s into `queue` while a delivery task pops
 /// frames into the consumer callback. `stop()` ends the stream and
 /// waits for delivery to drain.
-pub struct LogSubscription {
-  priv session : DockerLogSession
-  priv queue : FrameQueue
-  priv client : DockerClient?
-  priv xpc : XpcContainer?
-  priv consume : (LogFrame) -> Unit raise
-  priv mut ended : Bool
-  priv mut stop_requested : Bool
+struct LogSubscription {
+  session : DockerLogSession
+  queue : FrameQueue
+  client : DockerClient?
+  xpc : XpcContainer?
+  consume : (LogFrame) -> Unit raise
+  mut ended : Bool
+  mut stop_requested : Bool
   /// Consumer-callback failure that terminated delivery — `None` when
   /// only the pump ended (check `session.error()` via `error()`).
-  priv mut failure : Error?
+  mut failure : Error?
 }
 
 ///|

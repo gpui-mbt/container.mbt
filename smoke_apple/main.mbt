@@ -99,23 +99,24 @@ async fn main {
   // 0002: an unrelated container must survive both the successful run
   // and the run-failure cleanup path. It is created with an exact name
   // and removed only by that name at the end.
-  let foreign_run = @shell.Cmd(
-    "container",
-    ["run", "--detach", "--name", foreign, "alpine:3.20", "sh", "-c", "sleep 60"],
-  ).output(timeout_ms=60000, max_output_bytes=1048576)
+  let foreign_run = @shell.Cmd("container", [
+    "run", "--detach", "--name", foreign, "alpine:3.20", "sh", "-c", "sleep 60",
+  ]).output(timeout_ms=60000, max_output_bytes=1048576)
   guard foreign_run.exit_code() == 0 else {
-    fail("could not create the foreign-container fixture: \{foreign_run.stderr()}")
+    fail(
+      "could not create the foreign-container fixture: \{foreign_run.stderr()}",
+    )
   }
-  defer {
+  defer @async.protect_from_cancel(() => {
     let _ = @shell.Cmd("container", ["delete", "--force", foreign]).output(
       timeout_ms=30000,
       max_output_bytes=1048576,
     )
-  }
+  })
 
   let container = image.start_cli(@container.AppleContainer)
   // Why not retain a newly created VM after a failed assertion.
-  errdefer (container.rm() catch { _ => () })
+  errdefer @async.protect_from_cancel(() => container.rm() catch { _ => () })
 
   // 0003: the fixed port number is reported and is actually reachable.
   guard container.get_host_port_ipv4(@container.ContainerPort::tcp(80)) == port else {

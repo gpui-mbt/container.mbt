@@ -276,7 +276,7 @@ async test "an unsettled exec exit code is an explicit error, not 0" {
 }
 
 ///|
-async test "a raw-stream exec response is rejected, not frame-decoded" {
+async test "unframed raw-stream exec bytes are rejected" {
   let dir = @fs.tmpdir(prefix="container-mbt-engine")
   let sock = "\{dir}/docker.sock"
   let listen_fd = unix_listen(sock)
@@ -309,4 +309,14 @@ async test "a raw-stream exec response is rejected, not frame-decoded" {
       _ => fail("expected MalformedResponse")
     }
   })
+}
+
+///|
+test "non-upgraded exec requires complete frames even with raw-stream headers" {
+  assert_true(is_framed_exec_output(b""))
+  assert_true(is_framed_exec_output(exec_frame(1, b"ok") + exec_frame(2, b"err")))
+  assert_false(is_framed_exec_output(b"raw tty bytes"))
+  assert_false(is_framed_exec_output(exec_frame(1, b"ok") + b"x"))
+  assert_false(is_framed_exec_output(exec_frame(9, b"invalid")))
+  assert_false(is_framed_exec_output(b"\x01\x00\x00\x00\xff\xff\xff\xff"))
 }

@@ -1,0 +1,3 @@
+#!/bin/sh
+# MoonBit looks beside the custom stub compiler for the native archiver.
+exec ar "$@"

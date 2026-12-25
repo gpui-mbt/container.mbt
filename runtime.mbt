@@ -447,7 +447,7 @@ pub async fn GenericImage::start_with_client(
     inspect_obj: None,
     client: Some(client),
   }
-  errdefer (container.rm() catch { _ => () })
+  errdefer @async.protect_from_cancel(() => container.rm() catch { _ => () })
   container.wait_ready_until(
     self.ready_conditions.copy(),
     @async.now() + deadline.remaining_ms(),
@@ -521,8 +521,10 @@ async fn GenericImage::start_via_cli(
   // While the run is in flight no `Container` value exists yet; the flag
   // keeps this cleanup from running again once a `Container` takes over.
   let attempt_pending : Ref[Bool] = { val: true, }
-  errdefer (if attempt_pending.val {
-    ignore(collect_run_attempt(runtime, attempt))
+  errdefer @async.protect_from_cancel(() => {
+    if attempt_pending.val {
+      ignore(collect_run_attempt(runtime, attempt))
+    }
   })
   // Why not retain shared mutable builder arrays across container creation.
   let published_mappings = self.mappings.copy()
@@ -559,7 +561,7 @@ async fn GenericImage::start_via_cli(
   watchdog_register(runtime, id)
 
   // Why not leave a container running if readiness fails or gets cancelled.
-  errdefer (container.rm() catch { _ => () })
+  errdefer @async.protect_from_cancel(() => container.rm() catch { _ => () })
   container.wait_ready_until(conditions, deadline)
   container
 }

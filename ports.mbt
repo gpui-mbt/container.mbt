@@ -111,10 +111,10 @@ fn same_port(a : ContainerPort, b : ContainerPort) -> Bool {
 /// everything else (incl. `0.0.0.0`/empty) to `ipv4`. This deliberate
 /// split differs from upstream (which always filed under IPv4) and is
 /// pinned by fixtures.
-pub struct ResolvedPorts {
-  priv exposed : Map[String, Bool]
-  priv ipv4 : Map[String, Int32]
-  priv ipv6 : Map[String, Int32]
+struct ResolvedPorts {
+  exposed : Map[String, Bool]
+  ipv4 : Map[String, Int32]
+  ipv6 : Map[String, Int32]
 }
 
 ///|
