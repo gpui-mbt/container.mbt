@@ -120,7 +120,7 @@ async fn main {
       "failed to create the pre-existing holder container: \{holder.stderr()}",
     )
   }
-  errdefer @async.protect_from_cancel(() => {
+  defer @async.protect_from_cancel(() => {
     ignore(
       @shell.Cmd("docker", ["rm", "--force", holder_name]).output(
         timeout_ms=15000,
